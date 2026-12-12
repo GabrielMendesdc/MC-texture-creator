@@ -75,7 +75,7 @@ def upload_packs():
         session['uploaded_packs_data'] = []
 
     for file in files:
-        if file and file.filename.endswith('.zip'):
+        if file and file.filename.lower().endswith('.zip'):
             pack_upload_id = str(uuid.uuid4())
             filepath = os.path.join(app.config['UPLOAD_FOLDER'], f"{pack_upload_id}.zip")
             file.save(filepath)
