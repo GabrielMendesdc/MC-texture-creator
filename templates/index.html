@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Texture Mixer</title>
-    <!-- Tailwind CSS CDN. Esta página usa só classes do Tailwind (não carrega o style.css compartilhado). -->
+    <!-- Tailwind CSS CDN. Esta página usa só classes do Tailwind. -->
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-200 antialiased flex flex-col">
@@ -141,7 +141,7 @@
         const submitLabel = document.getElementById('submit-label');
 
         // Soma os novos .zip à seleção atual (sem duplicar) e avisa sobre o que foi recusado.
-        // A checagem diferencia maiúsculas igual ao servidor (app.py aceita só ".zip").
+        // A checagem ignora maiúsculas, igual ao servidor (app.py aceita ".zip" e ".ZIP").
         function addFiles(newFiles) {
             const dt = new DataTransfer();
             const seen = new Set();
@@ -152,7 +152,7 @@
             };
             Array.from(input.files).forEach(keep);
             for (const f of newFiles) {
-                if (f.name.endsWith('.zip')) keep(f);
+                if (f.name.toLowerCase().endsWith('.zip')) keep(f);
                 else rejected.push(f.name);
             }
             input.files = dt.files;
