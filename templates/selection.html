@@ -4,397 +4,208 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Selecione suas Texturas - Minecraft Texture Mixer</title>
+    <!-- Tailwind CSS CDN. Esta página usa só classes do Tailwind (não carrega o style.css compartilhado). -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
-        /* Estilos para as cores do Minecraft */
-        .mc-color-0 { color: #000000; } /* Black */
-        .mc-color-1 { color: #0000AA; } /* Dark Blue */
-        .mc-color-2 { color: #00AA00; } /* Dark Green */
-        .mc-color-3 { color: #00AAAA; } /* Dark Aqua */
-        .mc-color-4 { color: #AA0000; } /* Dark Red */
-        .mc-color-5 { color: #AA00AA; } /* Dark Purple */
-        .mc-color-6 { color: #FFAA00; } /* Gold */
-        .mc-color-7 { color: #AAAAAA; } /* Gray */
-        .mc-color-8 { color: #555555; } /* Dark Gray */
-        .mc-color-9 { color: #5555FF; } /* Blue */
-        .mc-color-a { color: #55FF55; } /* Green */
-        .mc-color-b { color: #55FFFF; } /* Aqua */
-        .mc-color-c { color: #FF5555; } /* Red */
-        .mc-color-d { color: #FF55FF; } /* Light Purple */
-        .mc-color-e { color: #FFFF55; } /* Yellow */
-        .mc-color-f { color: #FFFFFF; } /* White */
-
-        /* Estilos para formatação especial */
-        .mc-bold { font-weight: bold; }
-        .mc-strikethrough { text-decoration: line-through; }
-        .mc-underline { text-decoration: underline; }
-        .mc-italic { font-style: italic; }
-
-        /* Custom Select Box Styles */
-        .custom-select {
-            position: relative;
-            display: inline-block;
-            width: 300px;
-            margin: 5px 0;
-        }
-
-        button[type="submit"]:hover {
-            background-color: #45a049;
-        }
+        .pixelated { image-rendering: pixelated; }
+        section[id^="categoria-"] { scroll-margin-top: 9rem; }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>Selecione suas Texturas</h1>
+<body class="min-h-screen bg-slate-950 text-slate-200 antialiased">
 
-        <h2>Packs Enviados:</h2>
-        {% if uploaded_packs_data %}
-            <ul class="pack-list">
-                {% for pack in uploaded_packs_data %}
-                    <li>{{ pack.formatted_name | safe }}</li> 
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="warning">Nenhum pack foi enviado ou pôde ser analisado. Por favor, <a href="{{ url_for('index') }}">volte e faça o upload</a>.</p>
-        {% endif %}
-
-        <div class="selection-area">
-            <form action="{{ url_for('generate_pack') }}" method="post">
-                <div id="texture_options_container">
-                    <!-- Este bloco será preenchido via JavaScript -->
-                </div>
-                <button type="submit">Gerar Pack Personalizado</button>
-            </form>
+    <!-- Barra fixa -->
+    <header class="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
+        <div class="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center gap-3">
+            <a href="{{ url_for('index') }}" class="flex items-center gap-2 mr-2">
+                <span class="grid grid-cols-2 gap-0.5 w-7 h-7 p-1 rounded-lg bg-slate-900 ring-1 ring-slate-800" aria-hidden="true">
+                    <span class="rounded-[2px] bg-emerald-400"></span><span class="rounded-[2px] bg-sky-400"></span>
+                    <span class="rounded-[2px] bg-amber-400"></span><span class="rounded-[2px] bg-rose-400"></span>
+                </span>
+                <span class="font-semibold text-white">Texture Mixer</span>
+            </a>
+            <div id="pack-chips" class="flex flex-1 flex-wrap items-center gap-2 min-w-0"></div>
+            <a href="{{ url_for('index') }}" class="text-sm text-slate-400 hover:text-white transition">← Voltar</a>
+            {% if uploaded_packs_data %}
+            <button type="submit" form="selection-form" id="generate-btn"
+                    class="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500">
+                <span id="generate-label">Gerar pack</span>
+            </button>
+            {% endif %}
         </div>
-    </div>
+        {% if uploaded_packs_data %}
+        <nav id="category-nav" class="mx-auto max-w-6xl px-4 pb-3 flex gap-2 overflow-x-auto text-sm" aria-label="Categorias"></nav>
+        {% endif %}
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 py-8">
+        {% if uploaded_packs_data %}
+            <div class="mb-6">
+                <h1 class="text-2xl font-semibold tracking-tight text-white">Selecione suas texturas</h1>
+                <p class="mt-1 text-sm text-slate-400">Clique na versão que você quer de cada item. A marcada em verde entra no pack.</p>
+            </div>
+            <form id="selection-form" action="{{ url_for('generate_pack') }}" method="post">
+                <div id="texture_options_container" class="space-y-10"></div>
+            </form>
+        {% else %}
+            <div class="mx-auto max-w-md mt-16 text-center rounded-2xl bg-slate-900/80 ring-1 ring-slate-800 p-8">
+                <h1 class="text-xl font-semibold text-white">Nenhum pack para mostrar</h1>
+                <p class="mt-2 text-slate-400">Nenhum pack foi enviado ou pôde ser analisado.</p>
+                <a href="{{ url_for('index') }}" class="mt-6 inline-flex rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-slate-950 hover:bg-emerald-400 transition">Voltar e enviar packs</a>
+            </div>
+        {% endif %}
+    </main>
 
     <script>
-        const ALL_PACKS_DATA = {{ uploaded_packs_data | tojson | safe }};
-        const allTextures = {{ textures_dict | tojson }};
-        const VANILLA_PREVIEW_MAP = {{ vanilla_preview_map_json_string | safe }};
+        const ALL_PACKS_DATA = {{ uploaded_packs_data | tojson }};
+        // URL da miniatura vanilla; "__ITEM__" é trocado pelo nome do item
+        const VANILLA_URL = {{ url_for('vanilla_preview', item='__ITEM__') | tojson }};
 
-        // Mapeamento das categorias
-        const categorias = {
-            blocos: [
-                "Lã", "Madeira (Tábuas)", "Pedra"
-            ],
-            minerios: [
-                "Minério de Diamante", "Minério de Esmeralda", "Esmeralda (Item)"
-            ],
-            ferramentas: [
+        const CATEGORIAS = [
+            { slug: 'blocos', titulo: 'Blocos', itens: ["Lã", "Madeira (Tábuas)", "Pedra"] },
+            { slug: 'minerios', titulo: 'Minérios', itens: ["Minério de Diamante", "Minério de Esmeralda", "Esmeralda (Item)"] },
+            { slug: 'ferramentas', titulo: 'Ferramentas', itens: [
                 "Espada de Diamante", "Espada de Ferro", "Espada de Ouro", "Espada de Madeira", "Espada de Pedra",
                 "Picareta de Diamante", "Picareta de Ferro", "Picareta de Ouro", "Picareta de Madeira", "Picareta de Pedra",
                 "Machado de Diamante", "Machado de Ferro", "Machado de Ouro", "Machado de Madeira", "Machado de Pedra",
                 "Pá de Diamante", "Pá de Ferro", "Pá de Ouro", "Pá de Madeira", "Pá de Pedra",
                 "Enxada de Diamante", "Enxada de Ferro", "Enxada de Ouro", "Enxada de Madeira", "Enxada de Pedra",
-                "Arco", "Flecha"
-            ],
-            armaduras: [
+                "Arco", "Flecha"] },
+            { slug: 'armaduras', titulo: 'Armaduras', itens: [
                 "Capacete de Diamante", "Peitoral de Diamante", "Calças de Diamante", "Botas de Diamante",
                 "Capacete de Ferro", "Peitoral de Ferro", "Calças de Ferro", "Botas de Ferro",
                 "Capacete de Ouro", "Peitoral de Ouro", "Calças de Ouro", "Botas de Ouro",
-                "Capacete de Couro", "Peitoral de Couro", "Calças de Couro", "Botas de Couro"
-            ]
+                "Capacete de Couro", "Peitoral de Couro", "Calças de Couro", "Botas de Couro"] },
+            { slug: 'itens', titulo: 'Itens', itens: [
+                "Esfera de Fogo", "Creme de Magma", "Olho do Fim", "Garrafa de XP", "Pó de Glowstone",
+                "Maçã Dourada", "Tesoura", "Mapa Vazio", "Mapa Preenchido"] },
+            { slug: 'interface', titulo: 'Interface', itens: ["Ícone de Coração", "Ícone de Comida"] }
+        ];
+
+        const colorMap = {
+            '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA',
+            '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA',
+            '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
+            'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
         };
 
-        // Função para truncar texto
-        function truncateText(text, maxLength = 25) {
-            if (!text) return '';
-            return text.length > maxLength ? text.slice(0, maxLength - 3) + '...' : text;
+        function escapeHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
-        // Função para converter códigos de cor do Minecraft para HTML
+        // Códigos §x viram spans coloridos; todo o resto é escapado
         function minecraftColorToHtml(text) {
-            if (!text) return '';
-            
-            const colorMap = {
-                '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA',
-                '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA',
-                '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
-                'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
-            };
-            
-            const formatMap = {
-                'l': 'font-weight: bold;',
-                'o': 'font-style: italic;',
-                'n': 'text-decoration: underline;',
-                'm': 'text-decoration: line-through;'
-            };
-            
-            let html = '';
-            let currentStyles = [];
-            
-            for (let i = 0; i < text.length; i++) {
-                if (text[i] === '§' && i + 1 < text.length) {
-                    const code = text[i + 1].toLowerCase();
-                    
+            let out = '', open = false;
+            const s = String(text || '');
+            for (let i = 0; i < s.length; i++) {
+                if (s[i] === '§' && i + 1 < s.length) {
+                    const code = s[i + 1].toLowerCase();
                     if (colorMap[code]) {
-                        // Fecha span anterior se existir
-                        if (currentStyles.length > 0) {
-                            html += '</span>';
-                        }
-                        // Abre novo span com a cor
-                        html += `<span style="color: ${colorMap[code]};">`;
-                        currentStyles = [`color: ${colorMap[code]}`];
-                        i++;
-                        continue;
-                    } else if (formatMap[code]) {
-                        // Adiciona formatação
-                        currentStyles.push(formatMap[code]);
-                        if (currentStyles.length === 1) {
-                            html += `<span style="${currentStyles.join(' ')}">`;
-                        } else {
-                            html += `</span><span style="${currentStyles.join(' ')}">`;
-                        }
-                        i++;
-                        continue;
-                    } else if (code === 'r') {
-                        // Reset
-                        if (currentStyles.length > 0) {
-                            html += '</span>';
-                            currentStyles = [];
-                        }
-                        i++;
-                        continue;
+                        if (open) out += '</span>';
+                        out += `<span style="color:${colorMap[code]}">`;
+                        open = true;
+                    } else if (code === 'r' && open) {
+                        out += '</span>';
+                        open = false;
                     }
-                }
-                html += text[i];
-            }
-            
-            // Fecha span final se existir
-            if (currentStyles.length > 0) {
-                html += '</span>';
-            }
-            
-            return html;
-        }
-
-        // Classe para o Custom Select
-        class CustomSelect {
-            constructor(containerId, options, selectedValue, onChangeCallback) {
-                this.containerId = containerId;
-                this.options = options;
-                this.selectedValue = selectedValue;
-                this.onChangeCallback = onChangeCallback;
-                this.isOpen = false;
-                this.render();
-                this.bindEvents();
-            }
-
-            render() {
-                const container = document.getElementById(this.containerId);
-                if (!container) return;
-
-                const selectedOption = this.options.find(opt => opt.value === this.selectedValue) || this.options[0];
-                const selectedText = selectedOption ? selectedOption.label : 'Selecione...';
-
-                container.innerHTML = `
-                    <div class="custom-select">
-                        <div class="custom-select-button" id="${this.containerId}_button">
-                            <span class="custom-select-text">${minecraftColorToHtml(truncateText(selectedText, 25))}</span>
-                            <span class="custom-select-arrow">▼</span>
-                        </div>
-                        <div class="custom-select-dropdown" id="${this.containerId}_dropdown">
-                            ${this.options.map(option => `
-                                <div class="custom-select-option ${option.value === this.selectedValue ? 'selected' : ''}" 
-                                     data-value="${option.value}">
-                                    ${minecraftColorToHtml(truncateText(option.label, 25))}
-                                </div>
-                            `).join('')}
-                        </div>
-                        <input type="hidden" name="${this.containerId}" value="${this.selectedValue}">
-                    </div>
-                `;
-            }
-
-            bindEvents() {
-                const button = document.getElementById(`${this.containerId}_button`);
-                const dropdown = document.getElementById(`${this.containerId}_dropdown`);
-                
-                if (!button || !dropdown) return;
-
-                // Toggle dropdown
-                button.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.toggleDropdown();
-                });
-
-                // Select option
-                dropdown.addEventListener('click', (e) => {
-                    const option = e.target.closest('.custom-select-option');
-                    if (option) {
-                        const value = option.dataset.value;
-                        this.selectOption(value);
-                    }
-                });
-
-                // Close dropdown when clicking outside
-                document.addEventListener('click', (e) => {
-                    if (!e.target.closest(`#${this.containerId}`)) {
-                        this.closeDropdown();
-                    }
-                });
-            }
-
-            toggleDropdown() {
-                const dropdown = document.getElementById(`${this.containerId}_dropdown`);
-                const button = document.getElementById(`${this.containerId}_button`);
-                
-                if (this.isOpen) {
-                    this.closeDropdown();
+                    i++;
                 } else {
-                    this.openDropdown();
+                    out += escapeHtml(s[i]);
                 }
             }
-
-            openDropdown() {
-                const dropdown = document.getElementById(`${this.containerId}_dropdown`);
-                const button = document.getElementById(`${this.containerId}_button`);
-                
-                dropdown.style.display = 'block';
-                button.classList.add('active');
-                this.isOpen = true;
-            }
-
-            closeDropdown() {
-                const dropdown = document.getElementById(`${this.containerId}_dropdown`);
-                const button = document.getElementById(`${this.containerId}_button`);
-                
-                dropdown.style.display = 'none';
-                button.classList.remove('active');
-                this.isOpen = false;
-            }
-
-            selectOption(value) {
-                const selectedOption = this.options.find(opt => opt.value === value);
-                if (!selectedOption) return;
-
-                this.selectedValue = value;
-                
-                // Update display
-                const textElement = document.querySelector(`#${this.containerId}_button .custom-select-text`);
-                const hiddenInput = document.querySelector(`#${this.containerId} input[type="hidden"]`);
-                
-                if (textElement) {
-                    textElement.innerHTML = minecraftColorToHtml(truncateText(selectedOption.label, 25));
-                }
-                
-                if (hiddenInput) {
-                    hiddenInput.value = value;
-                }
-
-                // Update selected class
-                const options = document.querySelectorAll(`#${this.containerId}_dropdown .custom-select-option`);
-                options.forEach(opt => {
-                    opt.classList.toggle('selected', opt.dataset.value === value);
-                });
-
-                this.closeDropdown();
-                
-                if (this.onChangeCallback) {
-                    this.onChangeCallback(value, selectedOption);
-                }
-            }
+            if (open) out += '</span>';
+            return out;
         }
 
-        // Renderiza grupo de seleção
-        function renderizarGrupo(titulo, listaItens) {
-            let grupoHtml = `<div class="item-group"><h3>${titulo}</h3><div class="group-grid">`;
-            
-            listaItens.forEach(itemType => {
-                let packsWithItem = ALL_PACKS_DATA.filter(pack =>
-                    pack.available_textures && pack.available_textures[itemType]
-                );
-                
-                const temPackComItem = packsWithItem.length > 0;
-                let opcaoDefault = {
-                    value: 'default',
-                    label: 'Minecraft Padrão (Vanilla)',
-                    preview: VANILLA_PREVIEW_MAP[itemType] || ''
-                };
-                
-                packsWithItem.sort((a, b) => (a.formatted_name || a.name || '').localeCompare(b.formatted_name || b.name || ''));
+        function stripCodes(text) {
+            return String(text || '').replace(/§./g, '');
+        }
 
-                let opcoes = temPackComItem ? 
-                    packsWithItem.map(pack => ({
-                        value: pack.id,
-                        label: pack.formatted_name || pack.name || pack.id || 'Pack',
-                        preview: pack.available_textures[itemType].static_url_path
-                    })) : 
-                    [opcaoDefault];
+        function packLabel(pack) {
+            return pack.formatted_name || pack.name || pack.id || 'Pack';
+        }
 
-                const selectName = `select_${itemType.replace(/ /g, '_')}`;
-                const defaultSelected = temPackComItem ? packsWithItem[0].id : 'default';
-                const defaultPreview = temPackComItem ? packsWithItem[0].available_textures[itemType].static_url_path : opcaoDefault.preview;
+        // Packs que têm a textura de verdade (as cópias padrão marcadas com is_default não contam) + Vanilla
+        function opcoesDoItem(item) {
+            const opcoes = ALL_PACKS_DATA
+                .filter(p => p.available_textures && p.available_textures[item] && !p.available_textures[item].is_default)
+                .sort((a, b) => stripCodes(packLabel(a)).localeCompare(stripCodes(packLabel(b))))
+                .map(p => ({ value: p.id, label: packLabel(p), preview: p.available_textures[item].static_url_path }));
+            opcoes.push({ value: 'default', label: 'Vanilla', preview: VANILLA_URL.replace('__ITEM__', encodeURIComponent(item)) });
+            return opcoes;
+        }
 
-                grupoHtml += `
-                    <div class="selection-group">
-                        <label for="${selectName}">${itemType}:</label>
-                        <div id="${selectName}" class="custom-select-container"></div>
-                        <img id="preview_${selectName}" class="texture-preview" src="${defaultPreview}" alt="${itemType}">
-                    </div>`;
+        // Troca a imagem que não carregou por um aviso "sem prévia"
+        function semPrevia(img) {
+            const span = document.createElement('span');
+            span.className = 'grid h-full w-full place-items-center text-[10px] leading-tight text-center text-slate-500';
+            span.innerHTML = 'sem<br>prévia';
+            img.replaceWith(span);
+        }
+
+        function renderOpcao(fieldName, opcao, checked) {
+            const plain = stripCodes(opcao.label);
+            return `
+                <label class="group flex w-20 flex-none cursor-pointer flex-col items-center gap-1.5" title="${escapeHtml(plain)}">
+                    <input type="radio" name="${escapeHtml(fieldName)}" value="${escapeHtml(opcao.value)}" class="peer sr-only" ${checked ? 'checked' : ''}>
+                    <span class="block h-16 w-16 overflow-hidden rounded-lg bg-slate-950 ring-1 ring-slate-700 transition group-hover:ring-slate-500 peer-checked:ring-2 peer-checked:ring-emerald-400 peer-checked:bg-emerald-500/10 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-300">
+                        <img src="${escapeHtml(opcao.preview)}" alt="" loading="lazy"
+                             class="pixelated h-full w-full object-cover object-top" onerror="semPrevia(this)">
+                    </span>
+                    <span class="w-full truncate text-center text-xs text-slate-400 peer-checked:font-medium peer-checked:text-emerald-300">${minecraftColorToHtml(opcao.label)}</span>
+                </label>`;
+        }
+
+        function renderItem(item) {
+            const opcoes = opcoesDoItem(item);
+            const fieldName = `select_${item.replace(/ /g, '_')}`;
+            return `
+                <div class="rounded-xl bg-slate-900/70 ring-1 ring-slate-800 p-4">
+                    <div class="mb-3 flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-medium text-white">${escapeHtml(item)}</h3>
+                        <span class="text-xs text-slate-500">${opcoes.length} ${opcoes.length === 1 ? 'opção' : 'opções'}</span>
+                    </div>
+                    <div class="flex gap-3 overflow-x-auto pb-1" role="radiogroup" aria-label="${escapeHtml(item)}">
+                        ${opcoes.map((o, i) => renderOpcao(fieldName, o, i === 0)).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function montarTela() {
+            document.getElementById('pack-chips').innerHTML = ALL_PACKS_DATA.map(p =>
+                `<span class="max-w-[14rem] truncate rounded-full bg-slate-800/80 px-3 py-1 text-xs text-slate-300 ring-1 ring-slate-700" title="${escapeHtml(stripCodes(packLabel(p)))}">${minecraftColorToHtml(packLabel(p))}</span>`
+            ).join('');
+
+            const container = document.getElementById('texture_options_container');
+            if (!container) return;  // sem packs: a página mostra só o aviso
+
+            document.getElementById('category-nav').innerHTML = CATEGORIAS.map(c =>
+                `<a href="#categoria-${c.slug}" class="flex-none rounded-full px-3 py-1 text-slate-400 ring-1 ring-slate-800 hover:text-white hover:ring-slate-600 transition">${c.titulo}</a>`
+            ).join('');
+
+            container.innerHTML = CATEGORIAS.map(c => `
+                <section id="categoria-${c.slug}">
+                    <h2 class="mb-4 text-lg font-semibold text-white">${c.titulo}</h2>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        ${c.itens.map(renderItem).join('')}
+                    </div>
+                </section>`).join('');
+
+            const btn = document.getElementById('generate-btn');
+            const label = document.getElementById('generate-label');
+            document.getElementById('selection-form').addEventListener('submit', () => {
+                btn.disabled = true;
+                label.textContent = 'Gerando…';
             });
-            
-            grupoHtml += '</div></div>';
-            return grupoHtml;
-        }
-
-        // Função para atualizar preview
-        function updatePreview(selectName, selectedValue, selectedOption) {
-            const previewImg = document.getElementById(`preview_${selectName}`);
-            if (previewImg && selectedOption.preview) {
-                previewImg.src = selectedOption.preview;
-            }
-        }
-
-        // Monta previews por categoria
-        function montarPreviewsPorCategoria() {
-            const container = document.getElementById("texture_options_container");
-            container.innerHTML = "";
-            
-            // Renderiza HTML
-            container.innerHTML += renderizarGrupo("Blocos", categorias.blocos);
-            container.innerHTML += renderizarGrupo("Minérios", categorias.minerios);
-            container.innerHTML += renderizarGrupo("Ferramentas", categorias.ferramentas);
-            container.innerHTML += renderizarGrupo("Armaduras", categorias.armaduras);
-
-            // Inicializa custom selects
-            [...categorias.blocos, ...categorias.minerios, ...categorias.ferramentas, ...categorias.armaduras].forEach(itemType => {
-                const selectName = `select_${itemType.replace(/ /g, '_')}`;
-                
-                let packsWithItem = ALL_PACKS_DATA.filter(pack =>
-                    pack.available_textures && pack.available_textures[itemType]
-                );
-                
-                const temPackComItem = packsWithItem.length > 0;
-                let opcaoDefault = {
-                    value: 'default',
-                    label: 'Minecraft Padrão (Vanilla)',
-                    preview: VANILLA_PREVIEW_MAP[itemType] || ''
-                };
-                
-                let opcoes = temPackComItem ? 
-                    packsWithItem.map(pack => ({
-                        value: pack.id,
-                        label: pack.formatted_name || pack.name || pack.id || 'Pack',
-                        preview: pack.available_textures[itemType].static_url_path
-                    })) : 
-                    [opcaoDefault];
-
-                const defaultSelected = temPackComItem ? packsWithItem[0].id : 'default';
-                
-                new CustomSelect(selectName, opcoes, defaultSelected, (value, option) => {
-                    updatePreview(selectName, value, option);
-                });
+            // Ao voltar com o botão "Voltar" do navegador, reativa o botão
+            window.addEventListener('pageshow', e => {
+                if (!e.persisted) return;
+                btn.disabled = false;
+                label.textContent = 'Gerar pack';
             });
         }
 
-        // Inicializa quando o DOM estiver pronto
-        $(document).ready(function() {
-            montarPreviewsPorCategoria();
-        });
+        montarTela();
     </script>
 </body>
 </html>
