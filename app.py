@@ -223,7 +223,15 @@ def generate_pack():
 
                 if pack_id == 'default':
                     # Para texturas vanilla, precisamos copiá-las de algum lugar.
-                    # Primeiro, tenta do default.zip se disponível
+                    # Primeiro, usa o cache do default.zip, que guarda o caminho interno real
+                    # (o TEXTURE_MAPPING usa caminhos curtos como 'block/white_wool.png').
+                    # Coração e fome ficam de fora: dividem o mesmo icons.png.
+                    cached = preview_final_v3.DEFAULT_TEXTURES_CACHE.get(item_type)
+                    if cached and item_type not in VANILLA_ICON_COORDS:
+                        new_zip.writestr(cached['internal_path'], cached['data'])
+                        print(f"Adicionado '{item_type}' do default.zip para o pack combinado.")
+                        continue
+                    # Senão, tenta ler direto do default.zip
                     default_zip_path = os.path.join(app.config['APP_ROOT'], 'default.zip')
                     if os.path.exists(default_zip_path):
                         try:
