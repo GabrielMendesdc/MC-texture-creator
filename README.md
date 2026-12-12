@@ -18,6 +18,7 @@ Todo jogador de PvP conhece essa situação: um pack tem a espada perfeita, outr
    - Texturas animadas (ex.: Esfera de Fogo) são convertidas em **GIF** a partir do `.mcmeta`.
    - Os ícones de **coração** e **fome** são recortados automaticamente do sprite sheet `gui/icons.png`.
 4. **Geração:** o app monta um novo resource pack com as texturas escolhidas e um `pack.mcmeta` próprio, pronto para baixar.
+   - A versão do Minecraft (`pack_format`) vem detectada dos packs enviados e pode ser trocada na tela de seleção, da 1.6 à 1.21.4. O app não converte nomes de texturas entre versões, então o ideal é usar a mesma versão dos seus packs.
    - Coração e fome dividem o mesmo `icons.png`: o app monta um só, com cada faixa vinda da fonte escolhida (inclusive em packs HD).
 
 São quase 60 itens suportados: lã, tábuas, pedra, minérios, espadas, picaretas, machados, pás, enxadas, armaduras completas, arco, flecha, maçã dourada, olho do fim, ícones da HUD e mais.
@@ -52,17 +53,14 @@ Os testes não dependem do `default.zip` nem de packs reais: usam texturas falsa
 ## 📂 Estrutura
 ```
 app.py                 # Rotas Flask: upload, seleção, geração e download do pack
-preview_final_v3.py    # Mapeamento de texturas, análise dos packs, GIFs e recorte de ícones
-crop_utils.py          # Utilitários de recorte com detecção de resolução (ainda não integrados ao app)
+preview.py             # Mapeamento de texturas, análise dos packs, GIFs e recorte de ícones
 templates/             # Páginas (upload, seleção, download), só com Tailwind
 tests/                 # Testes automatizados (pytest)
 docs/                  # Prints usados neste README
-test_border_system.py  # Teste antigo do sistema de bordas das prévias (usa preview_fixed.py)
 ```
 
 ## 📌 Próximos passos
-- Permitir escolher a versão do Minecraft (hoje o pack é gerado com `pack_format` 15, ou seja, 1.20.x)
-- Unificar `preview_fixed.py` e `preview_final_v3.py` em um só módulo
+- Converter os nomes das texturas entre versões (ex.: `blocks/` da 1.8 para `block/` da 1.13+), para misturar packs de versões diferentes
 - Fazer o deploy online para usar sem instalar nada
 
 ## 📄 Licença

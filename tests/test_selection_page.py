@@ -55,5 +55,22 @@ def test_sem_packs_mostra_aviso_e_link():
     assert 'href="/"' in html
 
 
+def test_seletor_de_versao_vem_com_a_detectada():
+    pack = _pack("Meu Pack.zip")
+    pack["pack_format"] = 1
+    html = _render([pack])
+    assert 'name="pack_format"' in html
+    assert '<option value="1" selected>' in html
+    assert "1.8.9" in html
+
+
+def test_avisa_quando_packs_sao_de_versoes_diferentes():
+    a, b = _pack("A.zip"), _pack("B.zip")
+    a["pack_format"], b["pack_format"] = 1, 15
+    assert "versões diferentes" in _render([a, b])
+    a["pack_format"] = 15
+    assert "versões diferentes" not in _render([a, b])
+
+
 def test_nao_carrega_style_css():
     assert "css/style.css" not in _render([_pack("Meu Pack.zip")])
