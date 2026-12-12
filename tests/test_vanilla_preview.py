@@ -50,6 +50,18 @@ def test_coracao_recortado_9x9(client):
     assert Image.open(io.BytesIO(r.data)).size == (9, 9)
 
 
+def test_generate_vanilla_usa_caminho_do_default_zip(client, tmp_path, monkeypatch):
+    import zipfile
+    c, cache = client
+    cache["Lã"] = {"data": _png((16, 16)), "internal_path": "assets/minecraft/textures/blocks/wool_colored_white.png",
+                   "original_filename": "wool_colored_white.png"}
+    monkeypatch.setitem(app_module.app.config, "GENERATED_PACKS_FOLDER", str(tmp_path))
+    c.post("/generate", data={"select_Lã": "default"})
+    (gerado,) = tmp_path.glob("*.zip")
+    with zipfile.ZipFile(gerado) as z:
+        assert z.read("assets/minecraft/textures/blocks/wool_colored_white.png") == cache["Lã"]["data"]
+
+
 def test_nome_com_acento_url_encoded(client):
     c, _ = client
     assert c.get("/vanilla_preview/Ma%C3%A7%C3%A3%20Dourada").status_code == 200
