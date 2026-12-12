@@ -2,7 +2,7 @@
 
 Aplicação web em **Python + Flask** para **misturar vários resource packs de Minecraft em um só**. Você envia os packs que gosta, escolhe, item por item, de qual pack quer cada textura, e o app gera um `.zip` pronto para usar no jogo.
 
-<!-- Coloque aqui um print da tela de seleção com seus packs, ex.: ![Tela de seleção](docs/selecao.png) -->
+![Tela inicial do Minecraft Texture Mixer](docs/tela-inicial.png)
 
 ## 🎯 O problema
 Todo jogador de PvP conhece essa situação: um pack tem a espada perfeita, outro tem a lã mais limpa, e um terceiro tem os corações que você quer. Juntar tudo isso na mão significa abrir vários `.zip`, achar o caminho certo de cada textura (que ainda muda entre versões, como `block/` ou `blocks/` e `item/` ou `items/`) e montar um pack novo do zero.
