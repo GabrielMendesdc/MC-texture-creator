@@ -54,7 +54,14 @@ TEXTURE_MAPPING = {
         "block/acacia_planks.png", "blocks/acacia_planks.png",
         "block/dark_oak_planks.png", "blocks/dark_oak_planks.png",
         "block/crimson_planks.png", "blocks/crimson_planks.png",
-        "block/warped_planks.png", "blocks/warped_planks.png"
+        "block/warped_planks.png", "blocks/warped_planks.png",
+        # Nomes antigos (1.8 a 1.12)
+        "block/planks_oak.png", "blocks/planks_oak.png",
+        "block/planks_spruce.png", "blocks/planks_spruce.png",
+        "block/planks_birch.png", "blocks/planks_birch.png",
+        "block/planks_jungle.png", "blocks/planks_jungle.png",
+        "block/planks_acacia.png", "blocks/planks_acacia.png",
+        "block/planks_big_oak.png", "blocks/planks_big_oak.png",
     ]},
     "Pedra": {"paths": ["block/stone.png", "blocks/stone.png", "block/cobblestone.png", "blocks/cobblestone.png", "block/mossy_cobblestone.png", "blocks/mossy_cobblestone.png"]},
     "Minério de Diamante": {"paths": ["block/diamond_ore.png", "blocks/diamond_ore.png"]},
