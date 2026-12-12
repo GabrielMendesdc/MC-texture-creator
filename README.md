@@ -2,6 +2,8 @@
 
 Aplicação web em **Python + Flask** para **misturar vários resource packs de Minecraft em um só**. Você envia os packs que gosta, escolhe, item por item, de qual pack quer cada textura, e o app gera um `.zip` pronto para usar no jogo.
 
+**▶ Use online: https://mc-texture-mixer.onrender.com** (plano grátis: o primeiro acesso pode levar cerca de um minuto para acordar o servidor)
+
 ![Tela inicial do Minecraft Texture Mixer](docs/tela-inicial.png)
 
 | Escolha de texturas | Pack pronto |
@@ -76,7 +78,7 @@ docs/                  # Prints usados neste README
 
 ## 📌 Próximos passos
 - Converter os nomes das texturas entre versões (ex.: `blocks/` da 1.8 para `block/` da 1.13+), para misturar packs de versões diferentes
-- Publicar no Render e colocar o link aqui
+- Esconder a opção Vanilla quando o servidor não tem o `default.zip` (como na versão online)
 
 ## 📄 Licença
 Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
