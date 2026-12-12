@@ -47,6 +47,31 @@
                 <p class="mt-1 text-sm text-slate-400">Clique na versão que você quer de cada item. A marcada em verde entra no pack.</p>
             </div>
             <form id="selection-form" action="{{ url_for('generate_pack') }}" method="post">
+                {# Versões detectadas nos pack.mcmeta, na ordem dos packs, sem repetir #}
+                {% set formatos = uploaded_packs_data | map(attribute='pack_format') | select | unique | list %}
+                {% set detectado = formatos[0] if formatos else 15 %}
+                {% set conhecidos = PACK_FORMATS | map('first') | list %}
+                <div class="mb-10 flex flex-col gap-3 rounded-xl bg-slate-900/70 p-4 ring-1 ring-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <label for="pack_format" class="text-sm font-medium text-white">Versão do Minecraft</label>
+                        <p class="mt-0.5 text-xs text-slate-500">
+                            {% if formatos %}Detectada pelos packs enviados.{% else %}Os packs não informam a versão; confira antes de gerar.{% endif %}
+                            O app não converte texturas entre versões: use a mesma dos seus packs.
+                        </p>
+                        {% if formatos | length > 1 %}
+                        <p class="mt-1 text-xs text-amber-300">Atenção: os packs enviados são de versões diferentes, então algumas texturas podem não aparecer no jogo.</p>
+                        {% endif %}
+                    </div>
+                    <select id="pack_format" name="pack_format"
+                            class="rounded-lg bg-slate-950 px-3 py-2 text-sm text-slate-200 ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                        {% if detectado not in conhecidos %}
+                        <option value="{{ detectado }}" selected>pack_format {{ detectado }} (detectado)</option>
+                        {% endif %}
+                        {% for f, label in PACK_FORMATS %}
+                        <option value="{{ f }}"{% if f == detectado %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
                 <div id="texture_options_container" class="space-y-10"></div>
             </form>
         {% else %}

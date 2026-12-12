@@ -41,6 +41,44 @@ app.config['GENERATED_PACKS_FOLDER'] = GENERATED_PACKS_FOLDER
 app.config['TEMP_PREVIEW_FOLDER'] = TEMP_PREVIEW_FOLDER
 app.config['APP_ROOT'] = os.path.dirname(os.path.abspath(__file__))
 
+# Versões do Minecraft por pack_format (o número que o jogo lê no pack.mcmeta)
+PACK_FORMATS = [
+    (1, "1.6.1 – 1.8.9"),
+    (2, "1.9 – 1.10.2"),
+    (3, "1.11 – 1.12.2"),
+    (4, "1.13 – 1.14.4"),
+    (5, "1.15 – 1.16.1"),
+    (6, "1.16.2 – 1.16.5"),
+    (7, "1.17.x"),
+    (8, "1.18.x"),
+    (9, "1.19 – 1.19.2"),
+    (12, "1.19.3"),
+    (13, "1.19.4"),
+    (15, "1.20 – 1.20.1"),
+    (18, "1.20.2"),
+    (22, "1.20.3 – 1.20.4"),
+    (32, "1.20.5 – 1.20.6"),
+    (34, "1.21 – 1.21.1"),
+    (42, "1.21.2 – 1.21.3"),
+    (46, "1.21.4"),
+]
+DEFAULT_PACK_FORMAT = 15
+app.jinja_env.globals['PACK_FORMATS'] = PACK_FORMATS
+
+def detected_pack_format(packs):
+    """pack_format do primeiro pack enviado que tem um, ou None."""
+    return next((p.get('pack_format') for p in packs if p.get('pack_format')), None)
+
+def chosen_pack_format(form_value, packs):
+    """Versão escolhida no formulário; se inválida, a detectada nos packs; senão, a padrão."""
+    try:
+        value = int(form_value)
+        if 1 <= value <= 1000:
+            return value
+    except (TypeError, ValueError):
+        pass
+    return detected_pack_format(packs) or DEFAULT_PACK_FORMAT
+
 # --- Rota da Página Inicial ---
 @app.route('/')
 def index():
@@ -193,7 +231,8 @@ def generate_pack():
             # Adiciona o pack.mcmeta para o novo pack
             new_zip.writestr('pack.mcmeta', json.dumps({
                 "pack": {
-                    "pack_format": 15, # Ajuste conforme a versão do Minecraft (ex: 15 para 1.20.x)
+                    "pack_format": chosen_pack_format(request.form.get('pack_format'),
+                                                      session.get('uploaded_packs_data', [])),
                     "description": "Pack de Texturas Combinado pelo Mixer"
                 }
             }, indent=4))
