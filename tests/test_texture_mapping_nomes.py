@@ -40,10 +40,22 @@ def test_analise_guarda_o_pack_format(tmp_path):
     assert result["pack_format"] == 1
 
 
+def _cache_limpo(monkeypatch):
+    monkeypatch.setattr(preview, "DEFAULT_TEXTURES_CACHE", {})
+    monkeypatch.setattr(preview, "_default_zip_loaded", False)
+
+
 def test_tabuas_com_nome_antigo_1_8_entram_no_cache(tmp_path, monkeypatch):
     with zipfile.ZipFile(tmp_path / "default.zip", "w") as z:
         z.writestr("assets/minecraft/textures/blocks/planks_oak.png", _png())
-    monkeypatch.setattr(preview, "DEFAULT_TEXTURES_CACHE", {})
+    _cache_limpo(monkeypatch)
     preview.load_default_zip_textures(str(tmp_path))
     cache = preview.DEFAULT_TEXTURES_CACHE
     assert cache["Madeira (Tábuas)"]["internal_path"] == "assets/minecraft/textures/blocks/planks_oak.png"
+    assert len(cache) == 1  # só a textura do zip falso, nada do default.zip real
+
+
+def test_sem_default_zip_na_pasta_informada_nao_carrega(tmp_path, monkeypatch):
+    _cache_limpo(monkeypatch)
+    assert preview.load_default_zip_textures(str(tmp_path)) is False
+    assert preview.DEFAULT_TEXTURES_CACHE == {}

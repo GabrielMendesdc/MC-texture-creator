@@ -149,7 +149,6 @@ TEXTURE_MAPPING = {
 VANILLA_PREVIEW_MAP_PYTHON = {}
 
 # --- Sistema de Default.zip ---
-DEFAULT_ZIP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "default.zip")  # Caminho para o default.zip no servidor
 DEFAULT_TEXTURES_CACHE = {}  # Cache das texturas do default.zip
 _default_zip_loaded = False
 
@@ -355,7 +354,7 @@ def load_default_zip_textures(app_root_path):
     if _default_zip_loaded:
         return True
     
-    default_zip_full_path = DEFAULT_ZIP_PATH # Já é o caminho completo
+    default_zip_full_path = os.path.join(app_root_path, "default.zip")
     
     if not os.path.exists(default_zip_full_path):
         print(f"AVISO: default.zip não encontrado em {default_zip_full_path}")

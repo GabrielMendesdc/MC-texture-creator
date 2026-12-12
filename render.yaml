@@ -1,0 +1,14 @@
+# Configuração do Render (https://render.com): New → Blueprint → escolha este repositório
+services:
+  - type: web
+    name: mc-texture-mixer
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Timeout maior porque analisar packs grandes pode levar alguns segundos
+    startCommand: gunicorn wsgi:app --workers 2 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: SECRET_KEY
+        generateValue: true

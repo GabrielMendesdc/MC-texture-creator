@@ -17,7 +17,9 @@ def client(monkeypatch, tmp_path):
         return {"id": pack_upload_id, "name": "x", "available_textures": {}}
 
     monkeypatch.setattr(app_module, "analyze_resource_pack_with_defaults", analise_falsa)
-    monkeypatch.setitem(app_module.app.config, "UPLOAD_FOLDER", str(tmp_path))
+    # As três pastas em tmp: o upload roda a limpeza de arquivos antigos e não pode tocar nas reais
+    for key in ("UPLOAD_FOLDER", "GENERATED_PACKS_FOLDER", "TEMP_PREVIEW_FOLDER"):
+        monkeypatch.setitem(app_module.app.config, key, str(tmp_path))
     app_module.app.config["TESTING"] = True
     return app_module.app.test_client()
 

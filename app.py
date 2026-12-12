@@ -3,6 +3,7 @@ import os
 import zipfile
 import json
 import shutil
+import time
 import uuid
 import traceback
 from flask import Flask, render_template, request, redirect, session, url_for, send_from_directory
@@ -40,6 +41,41 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['GENERATED_PACKS_FOLDER'] = GENERATED_PACKS_FOLDER
 app.config['TEMP_PREVIEW_FOLDER'] = TEMP_PREVIEW_FOLDER
 app.config['APP_ROOT'] = os.path.dirname(os.path.abspath(__file__))
+# Limite de tamanho por envio (todos os packs juntos); acima disso o Flask responde 413
+app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024
+# Uploads, prévias e packs gerados mais velhos que isso são apagados
+FILE_MAX_AGE_SECONDS = int(os.getenv('FILE_MAX_AGE_HOURS', '6')) * 3600
+
+def init_app_data():
+    """Carrega o default.zip e o mapa de prévias. Roda uma vez ao iniciar (python app.py ou wsgi.py)."""
+    # test_request_context permite usar url_for() (usado no mapa de previews) fora de uma requisição
+    with app.test_request_context():
+        initialize_vanilla_preview_map()
+        load_default_zip_textures(app.config['APP_ROOT'])
+
+def cleanup_old_files(max_age_seconds=None):
+    """Apaga uploads, prévias e packs gerados antigos, para o disco não encher."""
+    max_age = FILE_MAX_AGE_SECONDS if max_age_seconds is None else max_age_seconds
+    now = time.time()
+    for key in ('UPLOAD_FOLDER', 'GENERATED_PACKS_FOLDER', 'TEMP_PREVIEW_FOLDER'):
+        folder = app.config[key]
+        if not os.path.isdir(folder):
+            continue
+        for name in os.listdir(folder):
+            path = os.path.join(folder, name)
+            try:
+                if now - os.path.getmtime(path) > max_age:
+                    if os.path.isdir(path):
+                        shutil.rmtree(path)
+                    else:
+                        os.remove(path)
+            except OSError as e:
+                print(f"AVISO: não foi possível apagar {path}: {e}")
+
+@app.errorhandler(413)
+def upload_too_large(e):
+    limite_mb = app.config['MAX_CONTENT_LENGTH'] // (1024 * 1024)
+    return render_template('index.html', error=f"Envio grande demais: o limite é {limite_mb} MB por vez."), 413
 
 # Versões do Minecraft por pack_format (o número que o jogo lê no pack.mcmeta)
 PACK_FORMATS = [
@@ -94,6 +130,7 @@ def index():
 # --- Rota para Upload de Packs ---
 @app.route('/upload', methods=['POST'])
 def upload_packs():
+    cleanup_old_files()
     if 'texture_packs' not in request.files:
         return render_template('index.html', error="Nenhum arquivo enviado.")
 
@@ -425,13 +462,9 @@ app.add_url_rule(
 )
 
 if __name__ == '__main__':
-    # test_request_context permite usar url_for() (usado no mapa de previews) fora de uma requisição
-    with app.test_request_context():
-        # Inicializa o mapa de previews vanilla
-        initialize_vanilla_preview_map()
-        # Carrega as texturas do default.zip
-        load_default_zip_textures(app.config['APP_ROOT'])
-        print("Aplicação inicializada com sucesso!")
-
-    app.run(debug=True, host='0.0.0.0')
+    # Servidor de desenvolvimento. Em produção, use o gunicorn com wsgi.py.
+    init_app_data()
+    print("Aplicação inicializada com sucesso!")
+    # Debug só se pedido (FLASK_DEBUG=1) e só nesta máquina: o depurador do Flask executa código
+    app.run(debug=os.getenv('FLASK_DEBUG') == '1', host='127.0.0.1')
 
