@@ -4,104 +4,205 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Texture Mixer</title>
-    <!-- Tailwind CSS CDN - MANTENHA-O AQUI -->
+    <!-- Tailwind CSS CDN. Esta página usa só classes do Tailwind (não carrega o style.css compartilhado). -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Seu CSS personalizado - MANTENHA-O AQUI -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-    <div class="container">
-        <h1>Bem-vindo ao Minecraft Texture Mixer!</h1>
-        <p>Faça upload de seus packs de textura para começar a combiná-los.</p>
-        
-        {% if error %}
-            <p class="warning">{{ error }}</p>
-        {% endif %}
+<body class="min-h-screen bg-slate-950 text-slate-200 antialiased flex flex-col">
+    <!-- Brilho de fundo -->
+    <div aria-hidden="true" class="pointer-events-none fixed inset-x-0 top-0 h-80 bg-gradient-to-b from-emerald-500/10 to-transparent"></div>
 
-        <form action="{{ url_for('upload_packs') }}" method="post" enctype="multipart/form-data">
-            <!-- O input de arquivo real -->
-            <input type="file" name="texture_packs" id="texture_packs_upload" multiple accept=".zip">
-            <!-- O label que será estilizado como botão -->
-            <label for="texture_packs_upload" class="file-upload-label">Escolher Packs de Textura</label>
-            
-            <!-- Opcional: Mostrar o nome dos arquivos selecionados -->
-            <div id="selected-files-display" style="margin-top: 10px; color: #a0aec0;"></div>
+    <main class="relative flex-1 flex items-center justify-center px-4 py-12">
+        <div class="w-full max-w-xl">
+            <!-- Cabeçalho -->
+            <header class="text-center mb-8">
+                <div class="mx-auto mb-4 grid grid-cols-2 gap-1 w-12 h-12 p-1.5 rounded-xl bg-slate-900 ring-1 ring-slate-800" aria-hidden="true">
+                    <span class="rounded-sm bg-emerald-400"></span>
+                    <span class="rounded-sm bg-sky-400"></span>
+                    <span class="rounded-sm bg-amber-400"></span>
+                    <span class="rounded-sm bg-rose-400"></span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-white">Minecraft Texture Mixer</h1>
+                <p class="mt-3 text-slate-400">Junte o melhor de vários resource packs em um só. Escolha cada textura e baixe o pack pronto.</p>
+            </header>
 
-            <button type="submit">Upload Packs</button>
-        </form>
-    </div>
+            <!-- Card de upload -->
+            <section class="rounded-2xl bg-slate-900/80 ring-1 ring-slate-800 shadow-2xl shadow-black/40 p-6 sm:p-8">
+                {% if error %}
+                <div id="server-error" role="alert" class="mb-5 flex gap-3 rounded-lg bg-rose-500/10 ring-1 ring-rose-500/30 px-4 py-3 text-sm text-rose-200">
+                    <svg class="h-5 w-5 flex-none text-rose-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-4a1 1 0 00-1 1v3a1 1 0 102 0V7a1 1 0 00-1-1zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+                    <span>{{ error }}</span>
+                </div>
+                {% endif %}
+
+                <form id="upload-form" action="{{ url_for('upload_packs') }}" method="post" enctype="multipart/form-data">
+                    <label id="dropzone" for="texture_packs_upload"
+                           class="group flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/40 px-6 py-10 text-center cursor-pointer transition hover:border-emerald-500/60 hover:bg-emerald-500/5 focus-within:border-emerald-500/60">
+                        <span class="grid place-items-center h-12 w-12 rounded-full bg-slate-800 text-slate-300 transition group-hover:bg-emerald-500/15 group-hover:text-emerald-300">
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                        </span>
+                        <span class="text-slate-200 font-medium">Arraste seus packs <span class="text-emerald-300">.zip</span> aqui</span>
+                        <span class="text-sm text-slate-500">ou clique para escolher. Dá para enviar vários de uma vez.</span>
+                        <input type="file" name="texture_packs" id="texture_packs_upload" multiple accept=".zip" class="sr-only">
+                    </label>
+
+                    <p id="client-error" role="alert" class="hidden mt-3 text-sm text-amber-300"></p>
+
+                    <!-- Arquivos escolhidos -->
+                    <div id="file-panel" class="hidden mt-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="file-count" class="text-xs font-medium uppercase tracking-wider text-slate-500"></span>
+                            <button type="button" id="clear-files" class="text-xs text-slate-400 hover:text-rose-300 transition">Limpar</button>
+                        </div>
+                        <ul id="file-list" class="divide-y divide-slate-800 rounded-lg ring-1 ring-slate-800 bg-slate-950/40"></ul>
+                    </div>
+
+                    <button type="submit" id="submit-btn" disabled
+                            class="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500">
+                        <span id="submit-label">Escolha pelo menos um pack</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Como funciona -->
+            <ol class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                <li class="flex items-center gap-3 rounded-xl bg-slate-900/50 ring-1 ring-slate-800/80 px-4 py-3">
+                    <span class="grid place-items-center h-7 w-7 flex-none rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">1</span>
+                    <span class="text-slate-300">Envie seus packs</span>
+                </li>
+                <li class="flex items-center gap-3 rounded-xl bg-slate-900/50 ring-1 ring-slate-800/80 px-4 py-3">
+                    <span class="grid place-items-center h-7 w-7 flex-none rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">2</span>
+                    <span class="text-slate-300">Escolha cada textura</span>
+                </li>
+                <li class="flex items-center gap-3 rounded-xl bg-slate-900/50 ring-1 ring-slate-800/80 px-4 py-3">
+                    <span class="grid place-items-center h-7 w-7 flex-none rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">3</span>
+                    <span class="text-slate-300">Baixe o pack final</span>
+                </li>
+            </ol>
+        </div>
+    </main>
+
+    <footer class="relative py-6 text-center text-xs text-slate-600">
+        Projeto não oficial, sem vínculo com a Mojang ou a Microsoft ·
+        <a href="https://github.com/GabrielMendesdc/MC-texture-creator" target="_blank" rel="noopener" class="text-slate-500 hover:text-emerald-300 transition">ver no GitHub</a>
+    </footer>
 
     <script>
-            // Mapeamento das cores do Minecraft §x para CSS
-            const colorMap = {
-            '0': '#000000',
-            '1': '#0000AA',
-            '2': '#00AA00',
-            '3': '#00AAAA',
-            '4': '#AA0000',
-            '5': '#AA00AA',
-            '6': '#FFAA00',
-            '7': '#AAAAAA',
-            '8': '#555555',
-            '9': '#5555FF',
-            'a': '#55FF55',
-            'b': '#55FFFF',
-            'c': '#FF5555',
-            'd': '#FF55FF',
-            'e': '#FFFF55',
-            'f': '#FFFFFF'
-            };
+        // Mapeamento das cores do Minecraft §x para CSS
+        const colorMap = {
+            '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA',
+            '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA',
+            '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
+            'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
+        };
 
-            // Função para converter texto com códigos do tipo §x para spans estilizados
-            function minecraftColorToHtml(text) {
+        function escapeHtml(c) {
+            return c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // Converte texto com códigos do tipo §x para spans coloridos (o resto é escapado)
+        function minecraftColorToHtml(text) {
             let result = '';
             let openSpan = false;
-            let lastColor = null;
-
             for (let i = 0; i < text.length; i++) {
                 if (text[i] === '§' && i + 1 < text.length) {
-                const code = text[i + 1].toLowerCase();
-                if (colorMap[code]) {
-                    // Fecha span anterior
-                    if (openSpan) result += '</span>';
-                    // Abre novo span com a cor
-                    result += `<span style="color:${colorMap[code]}">`;
-                    openSpan = true;
-                    lastColor = code;
-                } else if (code === 'r') {
-                    if (openSpan) {
-                    result += '</span>';
-                    openSpan = false;
-                    lastColor = null;
+                    const code = text[i + 1].toLowerCase();
+                    if (colorMap[code]) {
+                        if (openSpan) result += '</span>';
+                        result += `<span style="color:${colorMap[code]}">`;
+                        openSpan = true;
+                    } else if (code === 'r' && openSpan) {
+                        result += '</span>';
+                        openSpan = false;
                     }
-                }
-                i++; // pula o código depois do §
+                    i++; // pula o código depois do §
                 } else {
-                // Escapa HTML para evitar problemas
-                const c = text[i]
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;');
-                result += c;
+                    result += escapeHtml(text[i]);
                 }
             }
             if (openSpan) result += '</span>';
             return result;
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024 * 1024) {
+                return Math.max(1, Math.round(bytes / 1024)).toLocaleString('pt-BR') + ' KB';
             }
-            // Script para mostrar o nome dos arquivos selecionados
-            document.getElementById('texture_packs_upload').addEventListener('change', function() {
-            const display = document.getElementById('selected-files-display');
-            if (this.files.length > 0) {
-                let fileNames = [];
-                for (let i = 0; i < this.files.length; i++) {
-                fileNames.push(minecraftColorToHtml(this.files[i].name));
-                }
-                display.innerHTML = 'Arquivos selecionados: ' + fileNames.join(', ');
+            return (bytes / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB';
+        }
+
+        const input = document.getElementById('texture_packs_upload');
+        const dropzone = document.getElementById('dropzone');
+        const form = document.getElementById('upload-form');
+        const filePanel = document.getElementById('file-panel');
+        const fileList = document.getElementById('file-list');
+        const fileCount = document.getElementById('file-count');
+        const clientError = document.getElementById('client-error');
+        const submitBtn = document.getElementById('submit-btn');
+        const submitLabel = document.getElementById('submit-label');
+
+        // Mantém só os .zip no input e avisa sobre o que foi recusado
+        function setFiles(files) {
+            const dt = new DataTransfer();
+            const rejected = [];
+            for (const f of files) {
+                if (f.name.toLowerCase().endsWith('.zip')) dt.items.add(f);
+                else rejected.push(f.name);
+            }
+            input.files = dt.files;
+
+            if (rejected.length) {
+                clientError.textContent = (rejected.length === 1 ? 'Ignorado (não é .zip): ' : 'Ignorados (não são .zip): ') + rejected.join(', ');
+                clientError.classList.remove('hidden');
             } else {
-                display.innerHTML = 'Nenhum arquivo selecionado.';
+                clientError.classList.add('hidden');
             }
-            });
+            render();
+        }
+
+        function render() {
+            const files = Array.from(input.files);
+            fileList.innerHTML = '';
+            for (const f of files) {
+                const li = document.createElement('li');
+                li.className = 'flex items-center gap-3 px-4 py-2.5 text-sm';
+                li.innerHTML =
+                    '<svg class="h-4 w-4 flex-none text-slate-500" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>' +
+                    '<span class="flex-1 truncate text-slate-200">' + minecraftColorToHtml(f.name) + '</span>' +
+                    '<span class="flex-none tabular-nums text-slate-500">' + formatSize(f.size) + '</span>';
+                fileList.appendChild(li);
+            }
+            const n = files.length;
+            filePanel.classList.toggle('hidden', n === 0);
+            fileCount.textContent = n === 1 ? '1 pack selecionado' : n + ' packs selecionados';
+            submitBtn.disabled = n === 0;
+            submitLabel.textContent = n === 0 ? 'Escolha pelo menos um pack' : (n === 1 ? 'Analisar 1 pack →' : 'Analisar ' + n + ' packs →');
+        }
+
+        input.addEventListener('change', () => setFiles(input.files));
+
+        ['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, e => {
+            e.preventDefault();
+            dropzone.classList.add('border-emerald-400', 'bg-emerald-500/10');
+        }));
+        ['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, e => {
+            e.preventDefault();
+            dropzone.classList.remove('border-emerald-400', 'bg-emerald-500/10');
+        }));
+        dropzone.addEventListener('drop', e => setFiles(e.dataTransfer.files));
+
+        document.getElementById('clear-files').addEventListener('click', () => {
+            clientError.classList.add('hidden');
+            setFiles([]);
+        });
+
+        form.addEventListener('submit', e => {
+            if (input.files.length === 0) { e.preventDefault(); return; }
+            submitBtn.disabled = true;
+            submitLabel.textContent = 'Analisando…';
+            submitBtn.insertAdjacentHTML('afterbegin', '<svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>');
+        });
+
+        render();
     </script>
 </body>
 </html>
