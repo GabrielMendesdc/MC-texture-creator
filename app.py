@@ -8,7 +8,7 @@ import traceback
 from flask import Flask, render_template, request, redirect, session, url_for, send_from_directory
 
 # Importa as funções e variáveis do módulo preview corrigido
-from preview_final_v3 import (
+from preview import (
     TEXTURE_MAPPING, 
     VANILLA_PREVIEW_MAP_PYTHON,
     analyze_resource_pack_with_defaults,
@@ -17,7 +17,7 @@ from preview_final_v3 import (
     format_minecraft_text
 )
 
-import preview_final_v3
+import preview
 from PIL import Image
 from flask import abort, send_file
 
@@ -40,6 +40,44 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['GENERATED_PACKS_FOLDER'] = GENERATED_PACKS_FOLDER
 app.config['TEMP_PREVIEW_FOLDER'] = TEMP_PREVIEW_FOLDER
 app.config['APP_ROOT'] = os.path.dirname(os.path.abspath(__file__))
+
+# Versões do Minecraft por pack_format (o número que o jogo lê no pack.mcmeta)
+PACK_FORMATS = [
+    (1, "1.6.1 – 1.8.9"),
+    (2, "1.9 – 1.10.2"),
+    (3, "1.11 – 1.12.2"),
+    (4, "1.13 – 1.14.4"),
+    (5, "1.15 – 1.16.1"),
+    (6, "1.16.2 – 1.16.5"),
+    (7, "1.17.x"),
+    (8, "1.18.x"),
+    (9, "1.19 – 1.19.2"),
+    (12, "1.19.3"),
+    (13, "1.19.4"),
+    (15, "1.20 – 1.20.1"),
+    (18, "1.20.2"),
+    (22, "1.20.3 – 1.20.4"),
+    (32, "1.20.5 – 1.20.6"),
+    (34, "1.21 – 1.21.1"),
+    (42, "1.21.2 – 1.21.3"),
+    (46, "1.21.4"),
+]
+DEFAULT_PACK_FORMAT = 15
+app.jinja_env.globals['PACK_FORMATS'] = PACK_FORMATS
+
+def detected_pack_format(packs):
+    """pack_format do primeiro pack enviado que tem um, ou None."""
+    return next((p.get('pack_format') for p in packs if p.get('pack_format')), None)
+
+def chosen_pack_format(form_value, packs):
+    """Versão escolhida no formulário; se inválida, a detectada nos packs; senão, a padrão."""
+    try:
+        value = int(form_value)
+        if 1 <= value <= 1000:
+            return value
+    except (TypeError, ValueError):
+        pass
+    return detected_pack_format(packs) or DEFAULT_PACK_FORMAT
 
 # --- Rota da Página Inicial ---
 @app.route('/')
@@ -193,7 +231,8 @@ def generate_pack():
             # Adiciona o pack.mcmeta para o novo pack
             new_zip.writestr('pack.mcmeta', json.dumps({
                 "pack": {
-                    "pack_format": 15, # Ajuste conforme a versão do Minecraft (ex: 15 para 1.20.x)
+                    "pack_format": chosen_pack_format(request.form.get('pack_format'),
+                                                      session.get('uploaded_packs_data', [])),
                     "description": "Pack de Texturas Combinado pelo Mixer"
                 }
             }, indent=4))
@@ -236,7 +275,7 @@ def generate_pack():
                     # Para texturas vanilla, precisamos copiá-las de algum lugar.
                     # Primeiro, usa o cache do default.zip, que guarda o caminho interno real
                     # (o TEXTURE_MAPPING usa caminhos curtos como 'block/white_wool.png').
-                    cached = preview_final_v3.DEFAULT_TEXTURES_CACHE.get(item_type)
+                    cached = preview.DEFAULT_TEXTURES_CACHE.get(item_type)
                     if cached:
                         new_zip.writestr(cached['internal_path'], cached['data'])
                         print(f"Adicionado '{item_type}' do default.zip para o pack combinado.")
@@ -324,7 +363,7 @@ ICON_BANDS = {
 def _icons_png_bytes(pack_id):
     """Bytes do icons.png do vanilla ('default') ou de um pack enviado; None se não houver."""
     if pack_id == 'default':
-        cached = preview_final_v3.DEFAULT_TEXTURES_CACHE.get("_icons_png")
+        cached = preview.DEFAULT_TEXTURES_CACHE.get("_icons_png")
         return cached["data"] if cached else None
     path = os.path.join(app.config['UPLOAD_FOLDER'], f"{pack_id}.zip")
     if not os.path.exists(path):
@@ -363,7 +402,7 @@ def compose_icons_png(sources):
 
 @app.route('/vanilla_preview/<path:item>')
 def vanilla_preview(item):
-    cache = preview_final_v3.DEFAULT_TEXTURES_CACHE
+    cache = preview.DEFAULT_TEXTURES_CACHE
     if item in VANILLA_ICON_COORDS:
         icons = cache.get("_icons_png")
         if not icons:

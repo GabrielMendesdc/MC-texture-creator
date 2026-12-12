@@ -524,6 +524,7 @@ def analyze_resource_pack(zip_path, pack_upload_id, temp_preview_folder):
         Dicionário com informações do pack ou None se falhar
     """
     pack_name = os.path.basename(zip_path).replace(".zip", "")
+    pack_format = None  # Versão do formato do pack, lida do pack.mcmeta
     user_textures = {}  # Texturas encontradas no pack do usuário
 
     pack_preview_dir = os.path.join(temp_preview_folder, pack_upload_id)
@@ -537,6 +538,9 @@ def analyze_resource_pack(zip_path, pack_upload_id, temp_preview_folder):
             try:
                 with zf.open("pack.mcmeta") as mcmeta_file:
                     mcmeta_content = json.loads(mcmeta_file.read().decode("utf-8"))
+                    raw_format = mcmeta_content.get("pack", {}).get("pack_format")
+                    if isinstance(raw_format, int) and not isinstance(raw_format, bool):
+                        pack_format = raw_format
                     if "pack" in mcmeta_content and "description" in mcmeta_content["pack"]:
                         desc = mcmeta_content["pack"]["description"]
                         # Se a descrição for um objeto JSON com texto e formatação, extraia o texto
@@ -683,6 +687,7 @@ def analyze_resource_pack(zip_path, pack_upload_id, temp_preview_folder):
         "id": pack_upload_id,
         "name": pack_name,
         "formatted_name": pack_name, # O nome já formatado com cores
+        "pack_format": pack_format,
         "available_textures": user_textures  # Apenas texturas do usuário por enquanto
     }
 

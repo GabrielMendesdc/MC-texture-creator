@@ -8,7 +8,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as app_module  # noqa: E402
-import preview_final_v3  # noqa: E402
+import preview  # noqa: E402
 
 
 def _png(size, color=(200, 50, 50, 255)):
@@ -24,8 +24,8 @@ def client(monkeypatch):
         "Maçã Dourada": {"data": _png((16, 16)), "internal_path": "x", "original_filename": "apple_golden.png"},
         "_icons_png": {"data": _png((256, 256)), "internal_path": "x", "original_filename": "icons.png"},
     }
-    monkeypatch.setattr(preview_final_v3, "DEFAULT_TEXTURES_CACHE", cache)
-    monkeypatch.setattr(preview_final_v3, "_default_zip_loaded", True)
+    monkeypatch.setattr(preview, "DEFAULT_TEXTURES_CACHE", cache)
+    monkeypatch.setattr(preview, "_default_zip_loaded", True)
     app_module.app.config["TESTING"] = True
     return app_module.app.test_client(), cache
 
