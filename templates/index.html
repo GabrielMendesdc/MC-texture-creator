@@ -140,12 +140,19 @@
         const submitBtn = document.getElementById('submit-btn');
         const submitLabel = document.getElementById('submit-label');
 
-        // Mantém só os .zip no input e avisa sobre o que foi recusado
-        function setFiles(files) {
+        // Soma os novos .zip à seleção atual (sem duplicar) e avisa sobre o que foi recusado.
+        // A checagem diferencia maiúsculas igual ao servidor (app.py aceita só ".zip").
+        function addFiles(newFiles) {
             const dt = new DataTransfer();
+            const seen = new Set();
             const rejected = [];
-            for (const f of files) {
-                if (f.name.toLowerCase().endsWith('.zip')) dt.items.add(f);
+            const keep = f => {
+                const key = f.name + '|' + f.size;
+                if (!seen.has(key)) { seen.add(key); dt.items.add(f); }
+            };
+            Array.from(input.files).forEach(keep);
+            for (const f of newFiles) {
+                if (f.name.endsWith('.zip')) keep(f);
                 else rejected.push(f.name);
             }
             input.files = dt.files;
@@ -178,7 +185,20 @@
             submitLabel.textContent = n === 0 ? 'Escolha pelo menos um pack' : (n === 1 ? 'Analisar 1 pack →' : 'Analisar ' + n + ' packs →');
         }
 
-        input.addEventListener('change', () => setFiles(input.files));
+        // O input nativo substitui a seleção ao escolher de novo; guardamos a anterior para somar
+        let previousFiles = [];
+        input.addEventListener('click', () => { previousFiles = Array.from(input.files); });
+        input.addEventListener('change', () => {
+            const chosen = Array.from(input.files);
+            const dt = new DataTransfer();
+            previousFiles.forEach(f => dt.items.add(f));
+            input.files = dt.files;
+            previousFiles = [];
+            addFiles(chosen);
+        });
+
+        // Evita que o navegador abra o arquivo se ele for solto fora da área
+        ['dragover', 'drop'].forEach(evt => window.addEventListener(evt, e => e.preventDefault()));
 
         ['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, e => {
             e.preventDefault();
@@ -188,11 +208,12 @@
             e.preventDefault();
             dropzone.classList.remove('border-emerald-400', 'bg-emerald-500/10');
         }));
-        dropzone.addEventListener('drop', e => setFiles(e.dataTransfer.files));
+        dropzone.addEventListener('drop', e => addFiles(e.dataTransfer.files));
 
         document.getElementById('clear-files').addEventListener('click', () => {
+            input.value = '';
             clientError.classList.add('hidden');
-            setFiles([]);
+            render();
         });
 
         form.addEventListener('submit', e => {
@@ -201,6 +222,15 @@
             submitLabel.textContent = 'Analisando…';
             submitBtn.insertAdjacentHTML('afterbegin', '<svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>');
         });
+
+        function resetSubmit() {
+            const spinner = submitBtn.querySelector('svg');
+            if (spinner) spinner.remove();
+            render();
+        }
+
+        // Ao voltar com o botão "Voltar", o navegador pode restaurar a página com o botão travado
+        window.addEventListener('pageshow', e => { if (e.persisted) resetSubmit(); });
 
         render();
     </script>
