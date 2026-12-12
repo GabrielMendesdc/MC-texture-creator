@@ -9,7 +9,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as app_module  # noqa: E402
-import preview_final_v3  # noqa: E402
+import preview  # noqa: E402
 
 ICONS = "assets/minecraft/textures/gui/icons.png"
 VERMELHO = (255, 0, 0, 255)
@@ -25,7 +25,7 @@ def _png(size, color):
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     cache = {"_icons_png": {"data": _png((256, 256), VERMELHO), "internal_path": ICONS, "original_filename": "icons.png"}}
-    monkeypatch.setattr(preview_final_v3, "DEFAULT_TEXTURES_CACHE", cache)
+    monkeypatch.setattr(preview, "DEFAULT_TEXTURES_CACHE", cache)
     (tmp_path / "out").mkdir()
     (tmp_path / "up").mkdir()
     monkeypatch.setitem(app_module.app.config, "GENERATED_PACKS_FOLDER", str(tmp_path / "out"))

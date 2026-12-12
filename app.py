@@ -8,7 +8,7 @@ import traceback
 from flask import Flask, render_template, request, redirect, session, url_for, send_from_directory
 
 # Importa as funções e variáveis do módulo preview corrigido
-from preview_final_v3 import (
+from preview import (
     TEXTURE_MAPPING, 
     VANILLA_PREVIEW_MAP_PYTHON,
     analyze_resource_pack_with_defaults,
@@ -17,7 +17,7 @@ from preview_final_v3 import (
     format_minecraft_text
 )
 
-import preview_final_v3
+import preview
 from PIL import Image
 from flask import abort, send_file
 
@@ -236,7 +236,7 @@ def generate_pack():
                     # Para texturas vanilla, precisamos copiá-las de algum lugar.
                     # Primeiro, usa o cache do default.zip, que guarda o caminho interno real
                     # (o TEXTURE_MAPPING usa caminhos curtos como 'block/white_wool.png').
-                    cached = preview_final_v3.DEFAULT_TEXTURES_CACHE.get(item_type)
+                    cached = preview.DEFAULT_TEXTURES_CACHE.get(item_type)
                     if cached:
                         new_zip.writestr(cached['internal_path'], cached['data'])
                         print(f"Adicionado '{item_type}' do default.zip para o pack combinado.")
@@ -324,7 +324,7 @@ ICON_BANDS = {
 def _icons_png_bytes(pack_id):
     """Bytes do icons.png do vanilla ('default') ou de um pack enviado; None se não houver."""
     if pack_id == 'default':
-        cached = preview_final_v3.DEFAULT_TEXTURES_CACHE.get("_icons_png")
+        cached = preview.DEFAULT_TEXTURES_CACHE.get("_icons_png")
         return cached["data"] if cached else None
     path = os.path.join(app.config['UPLOAD_FOLDER'], f"{pack_id}.zip")
     if not os.path.exists(path):
@@ -363,7 +363,7 @@ def compose_icons_png(sources):
 
 @app.route('/vanilla_preview/<path:item>')
 def vanilla_preview(item):
-    cache = preview_final_v3.DEFAULT_TEXTURES_CACHE
+    cache = preview.DEFAULT_TEXTURES_CACHE
     if item in VANILLA_ICON_COORDS:
         icons = cache.get("_icons_png")
         if not icons:

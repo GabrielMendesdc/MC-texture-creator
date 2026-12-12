@@ -52,17 +52,14 @@ Os testes não dependem do `default.zip` nem de packs reais: usam texturas falsa
 ## 📂 Estrutura
 ```
 app.py                 # Rotas Flask: upload, seleção, geração e download do pack
-preview_final_v3.py    # Mapeamento de texturas, análise dos packs, GIFs e recorte de ícones
-crop_utils.py          # Utilitários de recorte com detecção de resolução (ainda não integrados ao app)
+preview.py             # Mapeamento de texturas, análise dos packs, GIFs e recorte de ícones
 templates/             # Páginas (upload, seleção, download), só com Tailwind
 tests/                 # Testes automatizados (pytest)
 docs/                  # Prints usados neste README
-test_border_system.py  # Teste antigo do sistema de bordas das prévias (usa preview_fixed.py)
 ```
 
 ## 📌 Próximos passos
 - Permitir escolher a versão do Minecraft (hoje o pack é gerado com `pack_format` 15, ou seja, 1.20.x)
-- Unificar `preview_fixed.py` e `preview_final_v3.py` em um só módulo
 - Fazer o deploy online para usar sem instalar nada
 
 ## 📄 Licença
