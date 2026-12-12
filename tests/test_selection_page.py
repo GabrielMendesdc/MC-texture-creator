@@ -72,5 +72,21 @@ def test_avisa_quando_packs_sao_de_versoes_diferentes():
     assert "versões diferentes" not in _render([a, b])
 
 
+def test_sem_default_zip_vanilla_fica_escondida(monkeypatch):
+    import preview
+    monkeypatch.setattr(preview, "DEFAULT_TEXTURES_CACHE", {})
+    html = _render([_pack("Meu Pack.zip")])
+    assert "const VANILLA_DISPONIVEL = false;" in html
+    assert "textura padrão do jogo" in html  # avisa que os itens faltando não se perdem
+
+
+def test_com_default_zip_vanilla_aparece(monkeypatch):
+    import preview
+    monkeypatch.setattr(preview, "DEFAULT_TEXTURES_CACHE", {"Lã": {"data": b"", "internal_path": "x"}})
+    html = _render([_pack("Meu Pack.zip")])
+    assert "const VANILLA_DISPONIVEL = true;" in html
+    assert "textura padrão do jogo" not in html
+
+
 def test_nao_carrega_style_css():
     assert "css/style.css" not in _render([_pack("Meu Pack.zip")])
