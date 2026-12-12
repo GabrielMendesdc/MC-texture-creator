@@ -29,6 +29,17 @@ def test_pack_usa_a_variacao_principal_e_nao_a_primeira_do_zip(tmp_path):
     assert tex["Lã"]["original_internal_path"].endswith("wool_colored_white.png")
 
 
+def test_analise_guarda_o_pack_format(tmp_path):
+    import json
+    import app as app_module
+    zip_path = tmp_path / "pack.zip"
+    with zipfile.ZipFile(zip_path, "w") as z:
+        z.writestr("pack.mcmeta", json.dumps({"pack": {"pack_format": 1, "description": "Meu pack"}}))
+    with app_module.app.test_request_context():
+        result = preview.analyze_resource_pack(str(zip_path), "p1", str(tmp_path / "prev"))
+    assert result["pack_format"] == 1
+
+
 def test_tabuas_com_nome_antigo_1_8_entram_no_cache(tmp_path, monkeypatch):
     with zipfile.ZipFile(tmp_path / "default.zip", "w") as z:
         z.writestr("assets/minecraft/textures/blocks/planks_oak.png", _png())

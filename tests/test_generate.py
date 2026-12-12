@@ -79,6 +79,38 @@ def test_pack_hd_mantem_resolucao(client):
     assert img.getpixel((110, 60)) == AZUL
 
 
+def _pack_format_gerado(tmp_path):
+    import json
+    (gerado,) = (tmp_path / "out").glob("*.zip")
+    with zipfile.ZipFile(gerado) as z:
+        return json.loads(z.read("pack.mcmeta"))["pack"]["pack_format"]
+
+
+def _sessao_com_pack(c, pack_format):
+    with c.session_transaction() as s:
+        s["uploaded_packs_data"] = [{"id": "p1", "name": "x", "pack_format": pack_format, "available_textures": {}}]
+
+
+def test_usa_a_versao_escolhida(client):
+    c, tmp = client
+    _sessao_com_pack(c, 3)
+    c.post("/generate", data={"pack_format": "1"})
+    assert _pack_format_gerado(tmp) == 1
+
+
+def test_versao_invalida_usa_a_detectada_nos_packs(client):
+    c, tmp = client
+    _sessao_com_pack(c, 3)
+    c.post("/generate", data={"pack_format": "abc"})
+    assert _pack_format_gerado(tmp) == 3
+
+
+def test_sem_versao_nenhuma_usa_15(client):
+    c, tmp = client
+    c.post("/generate", data={})
+    assert _pack_format_gerado(tmp) == 15
+
+
 def test_erro_ao_gerar_mostra_mensagem(client, monkeypatch):
     c, _ = client
 
