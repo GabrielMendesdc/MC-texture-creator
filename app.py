@@ -1,3 +1,4 @@
+import io
 import os
 import zipfile
 import json
@@ -15,6 +16,10 @@ from preview_final_v3 import (
     load_default_zip_textures,
     format_minecraft_text
 )
+
+import preview_final_v3
+from PIL import Image
+from flask import abort, send_file
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -291,6 +296,30 @@ def download_pack_page(pack_name):
 @app.route('/download/<pack_name>')
 def download_pack(pack_name):
     return send_from_directory(app.config['GENERATED_PACKS_FOLDER'], pack_name, as_attachment=True)
+
+# --- Miniatura vanilla de um item, servida do default.zip já carregado em memória ---
+# Coordenadas dos ícones no icons.png padrão (256x256), as mesmas de crop_heart_hunger_smart
+VANILLA_ICON_COORDS = {
+    "Ícone de Coração": (52, 0, 61, 9),
+    "Ícone de Comida": (52, 27, 61, 36),
+}
+
+@app.route('/vanilla_preview/<path:item>')
+def vanilla_preview(item):
+    cache = preview_final_v3.DEFAULT_TEXTURES_CACHE
+    if item in VANILLA_ICON_COORDS:
+        icons = cache.get("_icons_png")
+        if not icons:
+            abort(404)
+        with Image.open(io.BytesIO(icons["data"])) as img:
+            buf = io.BytesIO()
+            img.convert("RGBA").crop(VANILLA_ICON_COORDS[item]).save(buf, "PNG")
+        data = buf.getvalue()
+    elif item in cache:
+        data = cache[item]["data"]
+    else:
+        abort(404)
+    return send_file(io.BytesIO(data), mimetype='image/png', max_age=3600)
 
 # --- Configura a rota estática para a pasta de previews ---
 app.add_url_rule(
