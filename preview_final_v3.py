@@ -54,7 +54,14 @@ TEXTURE_MAPPING = {
         "block/acacia_planks.png", "blocks/acacia_planks.png",
         "block/dark_oak_planks.png", "blocks/dark_oak_planks.png",
         "block/crimson_planks.png", "blocks/crimson_planks.png",
-        "block/warped_planks.png", "blocks/warped_planks.png"
+        "block/warped_planks.png", "blocks/warped_planks.png",
+        # Nomes antigos (1.8 a 1.12)
+        "block/planks_oak.png", "blocks/planks_oak.png",
+        "block/planks_spruce.png", "blocks/planks_spruce.png",
+        "block/planks_birch.png", "blocks/planks_birch.png",
+        "block/planks_jungle.png", "blocks/planks_jungle.png",
+        "block/planks_acacia.png", "blocks/planks_acacia.png",
+        "block/planks_big_oak.png", "blocks/planks_big_oak.png",
     ]},
     "Pedra": {"paths": ["block/stone.png", "blocks/stone.png", "block/cobblestone.png", "blocks/cobblestone.png", "block/mossy_cobblestone.png", "blocks/mossy_cobblestone.png"]},
     "Minério de Diamante": {"paths": ["block/diamond_ore.png", "blocks/diamond_ore.png"]},
@@ -191,6 +198,12 @@ def format_minecraft_text(text):
 
     return formatted_text
 
+
+# Posição de cada caminho na lista do seu item: menor = variação preferida
+_PATH_PRIORITY = {}
+for _item_info in TEXTURE_MAPPING.values():
+    for _i, _p in enumerate(_item_info["paths"]):
+        _PATH_PRIORITY.setdefault(_p, _i)
 
 # Função para recortar ícones de coração e fome do sprite sheet icons.png
 def crop_heart_hunger_smart(icons_png_path, icon_type, pack_preview_dir, pack_upload_id):
@@ -575,8 +588,11 @@ def analyze_resource_pack(zip_path, pack_upload_id, temp_preview_folder):
                             else:
                                 print(f"  -> Recorte de {friendly_name} FALHA.")
 
-            # Itera sobre os arquivos restantes do ZIP para outras texturas
-            for member_path in all_zip_members:
+            # Itera sobre os arquivos restantes do ZIP para outras texturas, na ordem de
+            # prioridade do TEXTURE_MAPPING (a primeira variação listada é a principal:
+            # lã branca, tábuas de carvalho), e não na ordem alfabética do ZIP
+            textures_prefix = "assets/minecraft/textures/"
+            for member_path in sorted(all_zip_members, key=lambda m: _PATH_PRIORITY.get(m[len(textures_prefix):], len(_PATH_PRIORITY))):
                 # Apenas processa arquivos PNG dentro de assets/minecraft/textures/
                 if member_path.startswith("assets/minecraft/textures/") and member_path.endswith(".png"):
                     # Remove "assets/minecraft/textures/" do início para obter o caminho relativo

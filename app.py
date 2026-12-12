@@ -216,6 +216,17 @@ def generate_pack():
                 else:
                     print(f"AVISO: Skin padrão '{default_skin_path}' não encontrada em vanilla_previews. Não será adicionada.")
 
+            # Coração e fome dividem o mesmo icons.png: monta um só com as duas escolhas
+            icon_sources = {item: selected_textures.pop(item)['pack_id']
+                            for item in list(selected_textures) if item in ICON_BANDS}
+            if icon_sources:
+                icons_data = compose_icons_png(icon_sources)
+                if icons_data:
+                    new_zip.writestr(ICONS_INTERNAL_PATH, icons_data)
+                    print(f"icons.png montado: {icon_sources}")
+                else:
+                    print("AVISO: nenhum icons.png disponível para coração/fome. Pulando.")
+
             # Copia as texturas selecionadas para o novo ZIP
             for item_type, texture_info in selected_textures.items():
                 pack_id = texture_info['pack_id']
@@ -225,9 +236,8 @@ def generate_pack():
                     # Para texturas vanilla, precisamos copiá-las de algum lugar.
                     # Primeiro, usa o cache do default.zip, que guarda o caminho interno real
                     # (o TEXTURE_MAPPING usa caminhos curtos como 'block/white_wool.png').
-                    # Coração e fome ficam de fora: dividem o mesmo icons.png.
                     cached = preview_final_v3.DEFAULT_TEXTURES_CACHE.get(item_type)
-                    if cached and item_type not in VANILLA_ICON_COORDS:
+                    if cached:
                         new_zip.writestr(cached['internal_path'], cached['data'])
                         print(f"Adicionado '{item_type}' do default.zip para o pack combinado.")
                         continue
@@ -249,14 +259,7 @@ def generate_pack():
                     vanilla_filename = os.path.basename(original_internal_path)
                     source_path = os.path.join(app.config['APP_ROOT'], 'static', 'vanilla_previews', vanilla_filename)
                     
-                    # Se for um ícone recortado (coração/fome), o nome do arquivo em vanilla_previews
-                    # será diferente do original_internal_path (gui/icons.png).
-                    # Precisamos mapear para o nome do arquivo recortado.
-                    if item_type == "Ícone de Coração":
-                        source_path = os.path.join(app.config['APP_ROOT'], 'static', 'vanilla_previews', 'heart_full.png')
-                    elif item_type == "Ícone de Comida":
-                        source_path = os.path.join(app.config['APP_ROOT'], 'static', 'vanilla_previews', 'hunger_full.png')
-                    elif item_type == "Esfera de Fogo" and "fireball.gif" in VANILLA_PREVIEW_MAP_PYTHON.get(item_type, ""):
+                    if item_type == "Esfera de Fogo" and "fireball.gif" in VANILLA_PREVIEW_MAP_PYTHON.get(item_type, ""):
                         source_path = os.path.join(app.config['APP_ROOT'], 'static', 'vanilla_previews', 'fireball.gif')
                         original_internal_path = original_internal_path.replace('.png', '.gif') # Mudar destino para gif
                     
@@ -290,7 +293,6 @@ def generate_pack():
         traceback.print_exc()
         return render_template('selection.html', 
                                uploaded_packs_data=session.get('uploaded_packs_data', []),
-                               profiles=PROFILES,
                                all_item_types=sorted(list(TEXTURE_MAPPING.keys())), # Fallback para todos os tipos
                                vanilla_preview_map_json_string=json.dumps(VANILLA_PREVIEW_MAP_PYTHON),
                                error="Erro ao gerar o pack. Por favor, tente novamente.")
@@ -311,6 +313,53 @@ VANILLA_ICON_COORDS = {
     "Ícone de Coração": (52, 0, 61, 9),
     "Ícone de Comida": (52, 27, 61, 36),
 }
+
+ICONS_INTERNAL_PATH = "assets/minecraft/textures/gui/icons.png"
+# Faixas (linhas y, em escala 256px) do icons.png: a dos corações e a da fome, cada uma com todas as variações
+ICON_BANDS = {
+    "Ícone de Coração": (0, 9),
+    "Ícone de Comida": (27, 36),
+}
+
+def _icons_png_bytes(pack_id):
+    """Bytes do icons.png do vanilla ('default') ou de um pack enviado; None se não houver."""
+    if pack_id == 'default':
+        cached = preview_final_v3.DEFAULT_TEXTURES_CACHE.get("_icons_png")
+        return cached["data"] if cached else None
+    path = os.path.join(app.config['UPLOAD_FOLDER'], f"{pack_id}.zip")
+    if not os.path.exists(path):
+        return None
+    with zipfile.ZipFile(path) as z:
+        try:
+            return z.read(ICONS_INTERNAL_PATH)
+        except KeyError:
+            return None
+
+def compose_icons_png(sources):
+    """Monta um icons.png a partir de {item: pack_id}, colando a faixa de cada item da fonte escolhida.
+
+    A base é o icons.png de um pack (preserva o resto da interface dele); o vanilla só é base
+    se nenhum dos dois vier de pack. Fontes com outra resolução são redimensionadas sem suavizar.
+    """
+    imgs = {}
+    for item, pack_id in sources.items():
+        data = _icons_png_bytes(pack_id)
+        if data:
+            imgs[item] = Image.open(io.BytesIO(data)).convert("RGBA")
+    if not imgs:
+        return None
+    base_item = next((i for i in imgs if sources[i] != 'default'), next(iter(imgs)))
+    base = imgs[base_item].copy()
+    scale = base.width / 256
+    for item, img in imgs.items():
+        if img.size != base.size:
+            img = img.resize(base.size, Image.NEAREST)
+        top, bottom = ICON_BANDS[item]
+        box = (0, round(top * scale), base.width, round(bottom * scale))
+        base.paste(img.crop(box), box[:2])
+    buf = io.BytesIO()
+    base.save(buf, "PNG")
+    return buf.getvalue()
 
 @app.route('/vanilla_preview/<path:item>')
 def vanilla_preview(item):
