@@ -300,7 +300,8 @@ app.add_url_rule(
 )
 
 if __name__ == '__main__':
-    with app.app_context():
+    # test_request_context permite usar url_for() (usado no mapa de previews) fora de uma requisição
+    with app.test_request_context():
         # Inicializa o mapa de previews vanilla
         initialize_vanilla_preview_map()
         # Carrega as texturas do default.zip
