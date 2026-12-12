@@ -199,6 +199,12 @@ def format_minecraft_text(text):
     return formatted_text
 
 
+# Posição de cada caminho na lista do seu item: menor = variação preferida
+_PATH_PRIORITY = {}
+for _item_info in TEXTURE_MAPPING.values():
+    for _i, _p in enumerate(_item_info["paths"]):
+        _PATH_PRIORITY.setdefault(_p, _i)
+
 # Função para recortar ícones de coração e fome do sprite sheet icons.png
 def crop_heart_hunger_smart(icons_png_path, icon_type, pack_preview_dir, pack_upload_id):
     """
@@ -582,8 +588,11 @@ def analyze_resource_pack(zip_path, pack_upload_id, temp_preview_folder):
                             else:
                                 print(f"  -> Recorte de {friendly_name} FALHA.")
 
-            # Itera sobre os arquivos restantes do ZIP para outras texturas
-            for member_path in all_zip_members:
+            # Itera sobre os arquivos restantes do ZIP para outras texturas, na ordem de
+            # prioridade do TEXTURE_MAPPING (a primeira variação listada é a principal:
+            # lã branca, tábuas de carvalho), e não na ordem alfabética do ZIP
+            textures_prefix = "assets/minecraft/textures/"
+            for member_path in sorted(all_zip_members, key=lambda m: _PATH_PRIORITY.get(m[len(textures_prefix):], len(_PATH_PRIORITY))):
                 # Apenas processa arquivos PNG dentro de assets/minecraft/textures/
                 if member_path.startswith("assets/minecraft/textures/") and member_path.endswith(".png"):
                     # Remove "assets/minecraft/textures/" do início para obter o caminho relativo
