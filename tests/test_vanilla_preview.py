@@ -43,6 +43,11 @@ def test_item_ausente_404(client):
     assert c.get("/vanilla_preview/Madeira (Tábuas)").status_code == 404
 
 
+def test_chave_interna_do_cache_404(client):
+    c, _ = client
+    assert c.get("/vanilla_preview/_icons_png").status_code == 404
+
+
 def test_coracao_recortado_9x9(client):
     c, _ = client
     r = c.get("/vanilla_preview/Ícone de Coração")

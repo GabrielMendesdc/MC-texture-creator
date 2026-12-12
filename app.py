@@ -323,7 +323,7 @@ def vanilla_preview(item):
             buf = io.BytesIO()
             img.convert("RGBA").crop(VANILLA_ICON_COORDS[item]).save(buf, "PNG")
         data = buf.getvalue()
-    elif item in cache:
+    elif item in TEXTURE_MAPPING and item in cache:  # só itens conhecidos, nunca chaves internas como _icons_png
         data = cache[item]["data"]
     else:
         abort(404)
