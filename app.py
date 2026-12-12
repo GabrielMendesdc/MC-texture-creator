@@ -72,6 +72,11 @@ def cleanup_old_files(max_age_seconds=None):
             except OSError as e:
                 print(f"AVISO: não foi possível apagar {path}: {e}")
 
+@app.context_processor
+def inject_vanilla_disponivel():
+    # Sem default.zip carregado (ex.: na versão online) não há texturas vanilla para oferecer
+    return {'vanilla_disponivel': bool(preview.DEFAULT_TEXTURES_CACHE)}
+
 @app.errorhandler(413)
 def upload_too_large(e):
     limite_mb = app.config['MAX_CONTENT_LENGTH'] // (1024 * 1024)
