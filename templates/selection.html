@@ -45,6 +45,9 @@
             <div class="mb-6">
                 <h1 class="text-2xl font-semibold tracking-tight text-white">Selecione suas texturas</h1>
                 <p class="mt-1 text-sm text-slate-400">Clique na versão que você quer de cada item. A marcada em verde entra no pack.</p>
+                {% if not vanilla_disponivel %}
+                <p class="mt-1 text-sm text-slate-500">Aparecem só os itens que algum pack enviado tem. Os outros continuam com a textura padrão do jogo.</p>
+                {% endif %}
             </div>
             <form id="selection-form" action="{{ url_for('generate_pack') }}" method="post">
                 {# Versões detectadas nos pack.mcmeta, na ordem dos packs, sem repetir #}
@@ -87,6 +90,8 @@
         const ALL_PACKS_DATA = {{ uploaded_packs_data | tojson }};
         // URL da miniatura vanilla; "__ITEM__" é trocado pelo nome do item
         const VANILLA_URL = {{ url_for('vanilla_preview', item='__ITEM__') | tojson }};
+        // Sem default.zip no servidor, a opção Vanilla não é oferecida
+        const VANILLA_DISPONIVEL = {{ vanilla_disponivel | tojson }};
 
         const CATEGORIAS = [
             { slug: 'blocos', titulo: 'Blocos', itens: ["Lã", "Madeira (Tábuas)", "Pedra"] },
@@ -159,7 +164,9 @@
                 .filter(p => p.available_textures && p.available_textures[item] && !p.available_textures[item].is_default)
                 .sort((a, b) => stripCodes(packLabel(a)).localeCompare(stripCodes(packLabel(b))))
                 .map(p => ({ value: p.id, label: packLabel(p), preview: p.available_textures[item].static_url_path }));
-            opcoes.push({ value: 'default', label: 'Vanilla', preview: VANILLA_URL.replace('__ITEM__', encodeURIComponent(item)) });
+            if (VANILLA_DISPONIVEL) {
+                opcoes.push({ value: 'default', label: 'Vanilla', preview: VANILLA_URL.replace('__ITEM__', encodeURIComponent(item)) });
+            }
             return opcoes;
         }
 
@@ -207,17 +214,23 @@
             const container = document.getElementById('texture_options_container');
             if (!container) return;  // sem packs: a página mostra só o aviso
 
-            document.getElementById('category-nav').innerHTML = CATEGORIAS.map(c =>
+            // Só itens com pelo menos uma opção, e só categorias que sobraram com itens
+            const visiveis = CATEGORIAS
+                .map(c => ({ ...c, itens: c.itens.filter(item => opcoesDoItem(item).length > 0) }))
+                .filter(c => c.itens.length > 0);
+
+            document.getElementById('category-nav').innerHTML = visiveis.map(c =>
                 `<a href="#categoria-${c.slug}" class="flex-none rounded-full px-3 py-1 text-slate-400 ring-1 ring-slate-800 hover:text-white hover:ring-slate-600 transition">${c.titulo}</a>`
             ).join('');
 
-            container.innerHTML = CATEGORIAS.map(c => `
+            container.innerHTML = visiveis.length ? visiveis.map(c => `
                 <section id="categoria-${c.slug}">
                     <h2 class="mb-4 text-lg font-semibold text-white">${c.titulo}</h2>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         ${c.itens.map(renderItem).join('')}
                     </div>
-                </section>`).join('');
+                </section>`).join('')
+                : '<p class="rounded-xl bg-slate-900/70 p-6 text-center text-slate-400 ring-1 ring-slate-800">Nenhuma das texturas que o app conhece foi encontrada nos packs enviados.</p>';
 
             const btn = document.getElementById('generate-btn');
             const label = document.getElementById('generate-label');

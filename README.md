@@ -53,7 +53,7 @@ Bom saber:
 - No plano grátis o serviço "dorme" sem uso, e o primeiro acesso depois disso demora cerca de um minuto.
 - O disco é temporário: uploads, prévias e packs gerados somem a cada novo deploy. O app também apaga sozinho os arquivos com mais de 6 horas (dá para mudar com a variável `FILE_MAX_AGE_HOURS`).
 - Cada envio tem limite de 200 MB.
-- O `default.zip` não vai junto (não está no repositório), então online a opção **Vanilla** fica desativada.
+- O `default.zip` não vai junto (não está no repositório), então online a opção **Vanilla** não aparece: a tela mostra só os itens que algum pack enviado tem, e os outros continuam com a textura padrão do jogo.
 
 ### Texturas padrão (opcional, mas recomendado)
 As texturas originais do Minecraft **não estão no repositório**, porque são propriedade da Mojang. Sem elas o app funciona, mas a opção **Vanilla** fica sem prévia e não entra no pack final. Para ativá-la, coloque na raiz do projeto um **`default.zip`**: um resource pack com as texturas padrão (a pasta `assets/minecraft/textures` extraída do `.jar` da sua versão do jogo). O app carrega esse arquivo na memória ao iniciar e usa ele tanto nas prévias quanto no pack gerado.
@@ -78,7 +78,6 @@ docs/                  # Prints usados neste README
 
 ## 📌 Próximos passos
 - Converter os nomes das texturas entre versões (ex.: `blocks/` da 1.8 para `block/` da 1.13+), para misturar packs de versões diferentes
-- Esconder a opção Vanilla quando o servidor não tem o `default.zip` (como na versão online)
 
 ## 📄 Licença
 Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
